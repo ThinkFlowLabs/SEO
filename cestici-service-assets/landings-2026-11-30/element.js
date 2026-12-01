@@ -246,4 +246,23 @@ if (!customElements.get('wix-default-custom-element')) {
   customElements.define('wix-default-custom-element', class extends CesticiServicePage {});
 }
 
+// Wix can append its crawler copy after the interactive page has mounted.
+const wixServiceHost = '#comp-mx44ck99, #comp-mx44jbky';
+if (location.pathname.startsWith('/design-services/') || location.pathname === '/site-directory') {
+  const reconcileWixContent = () => {
+    const host = document.querySelector(wixServiceHost)?.firstElementChild;
+    if (!host) return;
+    const pages = [...host.querySelectorAll(':scope > .cestici-production')];
+    if (pages.length < 2) return;
+    const active = pages.find(page => page.querySelector('form[data-project-form]'));
+    if (!active) return;
+    for (const page of pages) {
+      if (page !== active) page.remove();
+    }
+  };
+  const wixContentObserver = new MutationObserver(reconcileWixContent);
+  wixContentObserver.observe(document.body || document.documentElement, {childList: true, subtree: true});
+  reconcileWixContent();
+}
+
 })();
