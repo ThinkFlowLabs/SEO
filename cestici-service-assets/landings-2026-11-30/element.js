@@ -168,25 +168,28 @@ async function submitWixEnquiry(form, payload) {
 
 function applyLayout(element) {
   const style = document.createElement('style');
-  style.textContent = css + `\n${tag}{display:block;width:100%;min-width:0;height:auto!important}`;
+  style.textContent = css;
   const wrapper = element.closest('[data-testid="custom-element"]');
   const section = wrapper?.closest('section');
-  let page = section;
-  while (page && !page.querySelector(':scope > [data-testid="page-bg"]')) page = page.parentElement;
+  const page = section?.closest('.theme-vars[id]');
   if (wrapper?.id && section?.id && page?.id) {
     const p = '#' + CSS.escape(page.id);
     const s = '#' + CSS.escape(section.id);
     const w = '#' + CSS.escape(wrapper.id);
     style.textContent += `
-      html:has(${p}) {overflow-x:clip!important}
-      #pageBackground_${CSS.escape(page.id)}, #site-root:has(${p}), #SITE_CONTAINER:has(${p}),
-      #main_MF:has(${p}), #masterPage:has(${p}), #PAGES_CONTAINER:has(${p}), #SITE_PAGES:has(${p}), ${p} {
+      html:has(${w}), body:has(${w}) {overflow-x:clip!important;min-width:0!important}
+      #pageBackground_${CSS.escape(page.id)}, #site-root:has(${w}), #SITE_CONTAINER:has(${w}),
+      #main_MF:has(${w}), #masterPage:has(${w}), #PAGES_CONTAINER:has(${w}), #SITE_PAGES:has(${w}),
+      #SITE_PAGES_TRANSITION_GROUP:has(${w}), ${p}, ${p} [id^="Container"]:has(${w}),
+      ${p} > div:has(${w}), ${p} [data-testid="inline-content"]:has(${w}), ${p} [data-testid="mesh-container-content"]:has(${w}) {
         min-width:0!important;width:100%!important;margin:0!important;left:0!important;
+        grid-template-columns:minmax(0,1fr)!important;
       }
-      ${p} ${s}, ${p} ${w} {width:100%!important;min-width:0!important;margin:0!important;left:0!important;top:0!important}
+      ${p} ${s}, ${p} ${w} {width:100%!important;min-width:0!important;margin:0!important;left:0!important;top:0!important;grid-area:1/1/2/2!important}
       ${p} div:has(> ${w}), ${p} div:has(> ${s}) {
         min-height:0!important;grid-template-rows:min-content!important;grid-template-columns:minmax(0,1fr)!important;
       }
+      ${w} > ${element.localName} {display:block;width:100%;min-width:0;height:auto!important}
     `;
   }
   document.head.append(style);
@@ -197,6 +200,9 @@ class CesticiServicePage extends HTMLElement {
   static observedAttributes = ['data-markup'];
 
   connectedCallback() {
+    if (this.localName !== tag && !this.closest('#comp-mx44ck99, #comp-mx44jbky')) return;
+    this.style.display = 'block';
+    this.style.width = '100%';
     this.styleElement = applyLayout(this);
     this.renderPage();
   }
@@ -207,11 +213,16 @@ class CesticiServicePage extends HTMLElement {
 
   renderPage() {
     const markup = this.getAttribute('data-markup');
-    if (!markup) return;
+    if (markup && markup !== this.currentMarkup) {
+      this.innerHTML = markup;
+      this.currentMarkup = markup;
+    }
+    const content = this.querySelector(':scope > .cestici-production');
+    if (!content || content === this.boundContent) return;
+    this.boundContent = content;
     this.controller?.abort();
     this.controller = new AbortController();
     const {signal} = this.controller;
-    this.innerHTML = markup;
     bindCesticiPage(this, submitWixEnquiry, signal);
     this.addEventListener('click', event => {
       const id = event.target.closest?.('a[href^="#"]')?.getAttribute('href').slice(1);
@@ -225,10 +236,14 @@ class CesticiServicePage extends HTMLElement {
 
   disconnectedCallback() {
     this.controller?.abort();
+    this.boundContent = null;
     this.styleElement?.remove();
   }
 }
 
 if (!customElements.get(tag)) customElements.define(tag, CesticiServicePage);
+if (!customElements.get('wix-default-custom-element')) {
+  customElements.define('wix-default-custom-element', class extends CesticiServicePage {});
+}
 
 })();
