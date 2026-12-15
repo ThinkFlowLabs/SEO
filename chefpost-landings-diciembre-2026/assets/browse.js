@@ -30,42 +30,24 @@ document.querySelectorAll('[role="tablist"]').forEach(group => {
 
 const area = document.getElementById('waitlist-area');
 if (area) {
-  const email = document.getElementById('waitlist-link');
-  const coverage = document.getElementById('coverage');
-  const label = document.getElementById('area-name');
-  const links = {
-    boston: 'private-chef-boston',
-    virginia: 'private-chef-washington-dc',
-    'washington-dc': 'private-chef-washington-dc'
-  };
-  function selectArea(){
-    const params = new URLSearchParams(location.search);
-    const slug = params.get('city');
-    const match = [...area.options].find(o => o.value && o.value === slug);
-    area.value = match ? slug : '';
-    const city = match ? match.text : 'your area';
-    label.textContent = city;
-    document.getElementById('waitlist-disabled').hidden = !!match;
-    email.hidden = !match;
-    email.removeAttribute('href');
-    coverage.hidden = true;
-    coverage.removeAttribute('href');
-    if (!match) return;
-    const subject = 'Chefpost waitlist request for ' + city;
-    const body = 'Hi Chefpost,\r\n\r\nPlease add me to the waitlist for ' + city + ' and let me know when a personal chef is available in my area.\r\n\r\nThank you!';
-    email.href = 'mailto:contact@chefpost.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    if (links[slug]) {
-      coverage.href = 'https://chefpost.com/' + links[slug];
-      coverage.textContent = 'Explore chef services in ' + city + ' →';
-      coverage.hidden = false;
-    }
+  const lead = document.getElementById('waitlist-heading').nextElementSibling;
+  const content = document.getElementById('area-content');
+  const states = new Map([...document.querySelectorAll('template[data-area]')].map(t => [t.dataset.area, t]));
+  function show() {
+    const query = new URL(location.href).searchParams.getAll('city');
+    const slug = query.length === 1 && states.has(query[0]) ? query[0] : '';
+    const selected = states.get(slug);
+    area.value = slug;
+    lead.textContent = selected.dataset.lead;
+    content.replaceChildren(selected.content.cloneNode(true));
   }
   area.addEventListener('change', () => {
-    const url = new URL(location.href);
-    url.searchParams.set('city',area.value);
-    history.replaceState(null,'',url);
-    selectArea();
+    const next = new URL(location.href);
+    next.searchParams.set('city', area.value);
+    history.replaceState(null, '', next);
+    show();
   });
-  selectArea();
-  window.addEventListener('pageshow', selectArea);
+  window.addEventListener('pageshow', show);
+  window.addEventListener('popstate', show);
+  show();
 }

@@ -1,47 +1,49 @@
-const nav = document.querySelector('nav.navbar');
-const toggle = nav.querySelector('.navbar-toggler');
-const panel = document.getElementById(toggle.getAttribute('aria-controls'));
-const services = nav.querySelector('.dropdown-toggle');
-const menu = document.getElementById(services.getAttribute('aria-controls'));
-
-function showServices(open) {
-  services.setAttribute('aria-expanded', String(open));
-  services.classList.toggle('show', open);
-  services.parentElement.classList.toggle('show', open);
-  menu.classList.toggle('show', open);
-}
-
-function showNavigation(open) {
-  toggle.setAttribute('aria-expanded', String(open));
-  toggle.classList.toggle('collapsed', !open);
-  panel.classList.toggle('show', open);
-  if (!open) showServices(false);
-}
-
-toggle.addEventListener('click', () => showNavigation(!panel.classList.contains('show')));
-services.addEventListener('click', event => {
-  event.preventDefault();
-  showServices(!menu.classList.contains('show'));
-});
-services.addEventListener('keydown', event => {
-  if (event.key === ' ' || event.key === 'ArrowDown') {
-    event.preventDefault();
-    showServices(true);
-    if (event.key === 'ArrowDown') menu.querySelector('a').focus();
+(() => {
+  const nav = document.querySelector('nav.navbar');
+  if (!nav) return;
+  const mobile = nav.querySelector('.navbar-toggler');
+  const panel = document.getElementById(mobile.getAttribute('aria-controls'));
+  const trigger = nav.querySelector('.dropdown-toggle');
+  const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+  function showMenu(open) {
+    trigger.setAttribute('aria-expanded', String(open));
+    trigger.closest('.dropdown').classList.toggle('show', open);
+    menu.classList.toggle('show', open);
   }
-});
-document.addEventListener('click', event => {
-  if (!services.parentElement.contains(event.target)) showServices(false);
-  if (!nav.contains(event.target)) showNavigation(false);
-});
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  if (menu.classList.contains('show')) {
-    showServices(false);
-    services.focus();
-  } else if (panel.classList.contains('show')) {
-    showNavigation(false);
-    toggle.focus();
+  function expand(open) {
+    mobile.setAttribute('aria-expanded', String(open));
+    mobile.classList.toggle('collapsed', !open);
+    panel.classList.toggle('show', open);
+    if (!open) showMenu(false);
   }
-});
-window.matchMedia('(min-width: 992px)').addEventListener('change', () => showNavigation(false));
+  mobile.addEventListener('click', () => expand(!panel.classList.contains('show')));
+  trigger.addEventListener('click', e => {
+    e.preventDefault();
+    showMenu(!menu.classList.contains('show'));
+  });
+  trigger.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      showMenu(true);
+      menu.querySelector('a')?.focus();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (menu.classList.contains('show')) {
+      showMenu(false);
+      trigger.focus();
+    } else if (panel.classList.contains('show')) {
+      expand(false);
+      mobile.focus();
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!nav.contains(e.target)) expand(false);
+    if (!trigger.closest('.dropdown').contains(e.target)) showMenu(false);
+  });
+  document.addEventListener('focusin', e => {
+    if (!trigger.closest('.dropdown').contains(e.target)) showMenu(false);
+    if (!nav.contains(e.target)) expand(false);
+  });
+})();
